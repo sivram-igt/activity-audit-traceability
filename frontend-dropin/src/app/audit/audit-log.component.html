@@ -1,38 +1,38 @@
 <div class="container">
   <h2>Activity Auditing & Traceability</h2>
 
-  <div class="filters">
+  <form [formGroup]="filterForm" class="filters">
     <label>
       User
-      <input [(ngModel)]="filters.user" placeholder="admin / auditor / user" />
+      <input formControlName="user" placeholder="admin / auditor / user" />
     </label>
 
     <label>
       Action
-      <input [(ngModel)]="filters.action" placeholder="CREATE_ORDER / DELETE_ORDER..." />
+      <input formControlName="action" placeholder="CREATE_ORDER / DELETE_ORDER..." />
     </label>
 
     <label>
       From (YYYY-MM-DD)
-      <input [(ngModel)]="filters.from" placeholder="2026-02-01" />
+      <input formControlName="from" placeholder="2026-02-01" />
     </label>
 
     <label>
       To (YYYY-MM-DD)
-      <input [(ngModel)]="filters.to" placeholder="2026-02-28" />
+      <input formControlName="to" placeholder="2026-02-28" />
     </label>
 
     <div class="buttons">
-      <button (click)="search()">Search</button>
-      <button class="secondary" (click)="clear()">Clear</button>
-      <button class="secondary" [disabled]="!logs.length" (click)="exportCsv()">Export CSV</button>
+      <button type="button" (click)="search()">Search</button>
+      <button type="button" class="secondary" (click)="clear()">Clear</button>
+      <button type="button" class="secondary" [disabled]="!logs().length" (click)="exportCsv()">Export CSV</button>
     </div>
-  </div>
+  </form>
 
-  <div class="status" *ngIf="loading">Loading…</div>
-  <div class="error" *ngIf="error">{{ error }}</div>
+  <div class="status" *ngIf="loading()">Loading…</div>
+  <div class="error" *ngIf="error()">{{ error() }}</div>
 
-  <table *ngIf="logs.length">
+  <table *ngIf="logs().length">
     <thead>
       <tr>
         <th>Time</th>
@@ -44,7 +44,7 @@
       </tr>
     </thead>
     <tbody>
-      <tr *ngFor="let l of logs" [class.danger]="(l.action || '').toUpperCase().includes('DELETE')">
+      <tr *ngFor="let l of logs()" [class.danger]="(l.action || '').toUpperCase().includes('DELETE')">
         <td>{{ l.timestamp }}</td>
         <td>{{ l.username }}</td>
         <td>{{ l.action }}</td>
@@ -55,7 +55,7 @@
     </tbody>
   </table>
 
-  <div class="empty" *ngIf="!loading && !logs.length && !error">
+  <div class="empty" *ngIf="!loading() && !logs().length && !error()">
     No logs loaded. Apply filters (optional) and click Search.
   </div>
 </div>

@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.AfterReturning;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ import java.time.LocalDateTime;
 public class AuditAspect {
 
   private final AuditLogRepository repo;
+  private final SimpMessagingTemplate messagingTemplate;
   private final ObjectMapper mapper = new ObjectMapper();
 
   @AfterReturning(value = "@annotation(auditable)", returning = "result")
@@ -47,6 +49,9 @@ public class AuditAspect {
       .build();
 
     repo.save(log);
+    
+    // Broadcast audit log via WebSocket for real-time updates
+    messagingTemplate.convertAndSend("/topic/audit-logs", log);
   }
 
   private String buildDetails(Object[] args, Object result) {

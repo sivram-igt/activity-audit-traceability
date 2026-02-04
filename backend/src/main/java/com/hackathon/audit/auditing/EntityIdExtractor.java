@@ -1,36 +1,30 @@
 package com.hackathon.audit.auditing;
 
-import java.lang.reflect.Method;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-public final class EntityIdExtractor {
-  private EntityIdExtractor() {}
+import java.util.Comparator;
+import java.util.List;
 
-  public static String extract(Auditable auditable, Object[] args, Object result) {
-    // 1) If annotation specifies entityIdParam and args is a single primitive/string -> use that.
-    if (!auditable.entityIdParam().isBlank() && args != null) {
-      for (Object a : args) {
-        if (a == null) continue;
-        // If arg is simple, return it (typical for path variable id)
-        if (a instanceof String || a instanceof Number) return String.valueOf(a);
-        // Try getter getId()
-        String id = tryGetId(a);
-        if (id != null) return id;
-      }
-    }
-
-    // 2) Try getId() from result
-    String id = tryGetId(result);
+/**
+ * Composite ID extractor that uses SPI pattern to delegate to registered extractors.
+ * Falls back to reflection-based extraction if no custom extractors succeed.
+ */
+@Component
+@RequiredArgsConstructor
+public class EntityIdExtractor {
+  
+  private final List<IdExtractor> extractors;
+  
+  public String extract(Auditable auditable, Object[] args, Object result) {
+    // Try all registered extractors in priority order
+    String id = extractors.stream()
+      .sorted(Comparator.comparingInt(IdExtractor::getPriority))
+      .map(extractor -> extractor.extract(auditable, args, result))
+      .filter(value -> value != null && !value.isBlank())
+      .findFirst()
+      .orElse(null);
+    
     return id;
-  }
-
-  private static String tryGetId(Object obj) {
-    if (obj == null) return null;
-    try {
-      Method m = obj.getClass().getMethod("getId");
-      Object val = m.invoke(obj);
-      return val != null ? String.valueOf(val) : null;
-    } catch (Exception ignored) {
-      return null;
-    }
   }
 }

@@ -32,11 +32,14 @@ public class AuditLogController {
     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
   ) {
-    Specification<AuditLog> spec = Specification.where(null);
-
-    if (user != null && !user.isBlank()) spec = spec.and(AuditLogSpecs.userEquals(user));
-    if (action != null && !action.isBlank()) spec = spec.and(AuditLogSpecs.actionEquals(action));
-    if (from != null && to != null) spec = spec.and(AuditLogSpecs.timestampBetween(from, to));
+    // Use Stream API to compose Specifications dynamically
+    Specification<AuditLog> spec = java.util.stream.Stream.of(
+      user != null && !user.isBlank() ? AuditLogSpecs.userEquals(user) : null,
+      action != null && !action.isBlank() ? AuditLogSpecs.actionEquals(action) : null,
+      from != null && to != null ? AuditLogSpecs.timestampBetween(from, to) : null
+    )
+    .filter(java.util.Objects::nonNull)
+    .reduce(Specification.where(null), Specification::and);
 
     return repo.findAll(spec, Sort.by(Sort.Direction.DESC, "timestamp"));
   }
@@ -57,8 +60,9 @@ public class AuditLogController {
       w.println("Timestamp,User,Action,EntityType,EntityId,UserIp,Details");
       DateTimeFormatter fmt = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
-      for (AuditLog log : logs) {
-        w.printf("%s,%s,%s,%s,%s,%s,%s%n",
+      // Use Stream API to transform and format data
+      logs.stream()
+        .map(log -> String.format("%s,%s,%s,%s,%s,%s,%s",
           csv(fmt.format(log.getTimestamp())),
           csv(log.getUsername()),
           csv(log.getAction()),
@@ -66,8 +70,9 @@ public class AuditLogController {
           csv(log.getEntityId()),
           csv(log.getUserIp()),
           csv(log.getDetails())
-        );
-      }
+        ))
+        .forEach(w::println);
+      
       w.flush();
     }
   }
